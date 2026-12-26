@@ -22,10 +22,10 @@ it.each([48000, 44100, 16000])('writes a second of %i Hz audio as a second of 16
 });
 
 describe('soundsFinished', () => {
-  it.each(['What time is it?', 'Open Safari.', 'Yes!', 'आज मौसम कैसा है।'])('answers at once: %s', (t) =>
+  it.each(['What time is it?', 'Open Safari.', 'Yes!', 'आज मौसम कैसा है।', '今日の天気はどうですか？', '今天天气怎么样。', 'كيف الطقس اليوم؟', 'Mach die Tür zu.', 'Was ist das?', '¿Por qué?', 'Какая сегодня погода?', 'Ouvre le café.'])('answers at once: %s', (t) =>
     expect(soundsFinished(t)).toBe(true),
   );
-  it.each(['Remind me to.', 'Remind me too.', 'I want to open...', 'Tell me about the', 'So, um.', ''])('waits for the rest: %s', (t) =>
+  it.each(['Remind me to.', 'Remind me too.', 'I want to open...', 'Tell me about the', 'So, um.', 'Öffne den Browser und.', 'Abre el navegador y.', 'Ouvre le navigateur et.', 'Ricordami domani di.', 'Abra o navegador e.', 'Herinner mij aan het.', 'Открой браузер и.', 'Tarayıcıyı aç ve.', 'ब्राउज़र खोलो और।', ''])('waits for the rest: %s', (t) =>
     expect(soundsFinished(t)).toBe(false),
   );
 });

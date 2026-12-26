@@ -47,13 +47,30 @@ export function toWav16k(samples: Float32Array, rate: number): Blob {
   return new Blob([view.buffer as ArrayBuffer], { type: 'audio/wav' });
 }
 
-/** Words people stop on while thinking of the rest ("too": how Whisper hears a last "to"). */
-const UNFINISHED = /\b(a|an|the|and|or|but|so|because|if|when|then|than|to|too|of|for|from|with|in|on|at|by|about|my|your|is|are|um+|uh+|er+|hmm+|like|maybe)\W*$/i;
+/** Words people stop on while thinking of the rest: "and", "to", "because"... A word that
+ *  also ends whole sentences ("Mach die Tür zu.") is left out: it would slow those down. */
+const STOPPED_ON = [
+  'a an the and or but so because if when then than to of for from with in on at by about my your is are um+ uh+ er+ hmm+ like maybe',
+  'too', // how Whisper hears a last "to"
+  'und oder aber weil dass wenn für mit von der den dem eine einen meine meinen', // German
+  'y o pero porque que de del para con por en el los las un una mi', // Spanish
+  'et ou mais du des pour avec dans le les une mon', // French
+  'e ma perché che di per il', // Italian
+  'mas com em um uma', // Portuguese
+  'of maar omdat het een van met voor naar', // Dutch
+  'i lub ale że z w na', // Polish
+  'и или но что чтобы в на с для к', // Russian
+  'і й або але що щоб', // Ukrainian
+  've veya ama için ile', // Turkish
+  'और या लेकिन', // Hindi
+].join(' ').replace(/ /g, '|');
+// \b only knows a-z, so the word's start is spelled out
+const UNFINISHED = new RegExp(`(?:^|[^\\p{L}\\p{M}])(?:${STOPPED_ON})[^\\p{L}\\p{M}\\p{N}]*$`, 'iu');
 
 /** Does this read as a whole sentence? Then there's no need to wait the full pause. */
 export function soundsFinished(text: string): boolean {
   const t = text.trim();
-  return /[.!?…।]["”']?$/.test(t) && !/(\.\.\.|…)["”']?$/.test(t) && !UNFINISHED.test(t);
+  return /[.!?…।。！？؟۔]["”'’»」]?$/.test(t) && !/(\.\.\.|…)["”'’»」]?$/.test(t) && !UNFINISHED.test(t);
 }
 
 /** The first part of a reply to say, if a long first sentence has a natural break: its
