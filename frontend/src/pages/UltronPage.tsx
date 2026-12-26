@@ -10,7 +10,7 @@ import { isBargeIn, isPastEcho, shouldBargeIn, STOP_WORDS } from '../lib/echo';
 import { afterReply, backoff, BANNER, isDown, type Refusal } from '../lib/refusal';
 import { checkNoAudio, checkOwnerPcm, ignoredNote, isIgnoredNote, type Verdict } from '../lib/voiceCheck';
 import { monthStats } from '../lib/supportStats';
-import { finishedPauseMs, firstClause, hindiLikely, oneAtATime, ringSlice, soundsFinished, sttLanguage, toWav16k, type Ring } from '../lib/utterance';
+import { finishedPauseMs, firstClause, oneAtATime, onlyEnglish, ringSlice, soundsFinished, sttLanguage, toWav16k, type Ring } from '../lib/utterance';
 import { shouldAutoStartMic, transcriptStandbyHint } from '../lib/handsFree';
 import { useSupporter } from '../lib/early';
 import { checkKey, saveKey } from '../lib/license';
@@ -739,7 +739,7 @@ export function UltronPage() {
     if (!ring) return null;
     const { speechFrom } = vadRef.current;
     const clip = ringSlice(ring, speechFrom);
-    const lang = sttLanguage(settingsRef.current.lang, hindiLikely());
+    const lang = sttLanguage(settingsRef.current.lang, onlyEnglish());
     const draft: Draft = {
       finished: false,
       // Only the owner's voice gets answered here too (a no-op until a voice is learned).

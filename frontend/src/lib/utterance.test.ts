@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { finishedPauseMs, firstClause, hindiLikely, oneAtATime, ringSlice, soundsFinished, sttLanguage, toWav16k, type Ring } from './utterance';
+import { finishedPauseMs, firstClause, onlyEnglish, oneAtATime, ringSlice, soundsFinished, sttLanguage, toWav16k, type Ring } from './utterance';
 
 const ring = (size: number, written: number): Ring => {
   const r: Ring = { buf: new Float32Array(size), pos: written, rate: 16000, stop: () => undefined };
@@ -25,7 +25,7 @@ describe('soundsFinished', () => {
   it.each(['What time is it?', 'Open Safari.', 'Yes!', 'आज मौसम कैसा है।'])('answers at once: %s', (t) =>
     expect(soundsFinished(t)).toBe(true),
   );
-  it.each(['Remind me to.', 'I want to open...', 'Tell me about the', 'So, um.', ''])('waits for the rest: %s', (t) =>
+  it.each(['Remind me to.', 'Remind me too.', 'I want to open...', 'Tell me about the', 'So, um.', ''])('waits for the rest: %s', (t) =>
     expect(soundsFinished(t)).toBe(false),
   );
 });
@@ -44,17 +44,21 @@ it('keeps the pause from Settings in charge', () => {
 });
 
 it.each([
-  ['US English, Indian time zone', ['en-US', 'en'], 'Asia/Kolkata', true],
-  ['its older name', ['en-US'], 'Asia/Calcutta', true],
-  ['Hindi further down the list', ['en-US', 'hi'], 'America/New_York', true],
-  ['Indian English further down', ['en-US', 'en-IN'], 'Europe/London', true],
-  ['neither', ['en-US', 'es'], 'America/New_York', false],
-])('Hindi likely? %s', (_, languages, timeZone, expected) => expect(hindiLikely(languages, timeZone)).toBe(expected));
+  ['US English', ['en-US', 'en'], 'America/New_York', true],
+  ['British English', ['en-GB', 'en-US', 'en'], 'Europe/London', true],
+  ['Spanish first', ['es-ES', 'en'], 'Europe/Madrid', false],
+  ['German further down', ['en-US', 'en', 'de'], 'Europe/Berlin', false],
+  ['Hindi further down', ['en-US', 'hi'], 'America/New_York', false],
+  ['Indian English further down', ['en-US', 'en-IN'], 'Europe/London', false],
+  ['US English in India', ['en-US', 'en'], 'Asia/Kolkata', false],
+  ['the same by its older name', ['en-US'], 'Asia/Calcutta', false],
+  ['a browser that says nothing', [], 'America/New_York', false],
+])('only English? %s', (_, languages, timeZone, expected) => expect(onlyEnglish(languages, timeZone)).toBe(expected));
 
-it('lets Whisper guess the language only where Hindi is likely', () => {
-  expect(sttLanguage('en-IN', true)).toBe('');
-  expect(sttLanguage('en-IN', false)).toBe('en');
-  expect(sttLanguage('pt-BR', true)).toBe('pt');
+it('forces English only on somebody who speaks nothing else', () => {
+  expect(sttLanguage('en-IN', true)).toBe('en');
+  expect(sttLanguage('en-IN', false)).toBe('');
+  expect(sttLanguage('pt-BR', false)).toBe('pt'); // chosen in Settings
 });
 
 it('never runs two drafts at once', async () => {

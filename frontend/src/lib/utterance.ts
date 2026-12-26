@@ -47,8 +47,8 @@ export function toWav16k(samples: Float32Array, rate: number): Blob {
   return new Blob([view.buffer as ArrayBuffer], { type: 'audio/wav' });
 }
 
-/** Words people stop on while thinking of the rest. */
-const UNFINISHED = /\b(a|an|the|and|or|but|so|because|if|when|then|than|to|of|for|from|with|in|on|at|by|about|my|your|is|are|um+|uh+|er+|hmm+|like|maybe)\W*$/i;
+/** Words people stop on while thinking of the rest ("too": how Whisper hears a last "to"). */
+const UNFINISHED = /\b(a|an|the|and|or|but|so|because|if|when|then|than|to|too|of|for|from|with|in|on|at|by|about|my|your|is|are|um+|uh+|er+|hmm+|like|maybe)\W*$/i;
 
 /** Does this read as a whole sentence? Then there's no need to wait the full pause. */
 export function soundsFinished(text: string): boolean {
@@ -84,20 +84,21 @@ export function oneAtATime() {
   };
 }
 
-/** Is this computer likely in India, or its user a Hindi speaker? Many there run in US
- *  English, so the main language alone doesn't tell. */
-export function hindiLikely(
+/** Does this browser point to somebody who speaks only English? Every language it lists
+ *  has to be English, and nothing may point to India: many there run in US English. */
+export function onlyEnglish(
   languages: readonly string[] = navigator.languages,
   timeZone: string = deviceTimeZone(),
 ): boolean {
-  return /^Asia\/(Kolkata|Calcutta)$/.test(timeZone) || languages.some((l) => /^hi\b|-IN$/i.test(l));
+  if (!languages.length || /^Asia\/(Kolkata|Calcutta)$/.test(timeZone)) return false;
+  return languages.every((l) => /^en\b/i.test(l) && !/-IN$/i.test(l));
 }
 
 /**
  * The language Whisper should expect; '' lets it work that out, which takes as long as
- * writing the sentence down. en-IN is also what everybody starts with, so it only means
- * "maybe Hindi" where that is likely.
+ * writing the sentence down. en-IN is what everybody starts with, and Settings doesn't
+ * offer every language, so it only means English for somebody who speaks nothing else.
  */
-export function sttLanguage(lang: string, maybeHindi: boolean): string {
-  return lang === 'en-IN' && maybeHindi ? '' : lang.split('-')[0];
+export function sttLanguage(lang: string, english: boolean): string {
+  return lang === 'en-IN' && !english ? '' : lang.split('-')[0];
 }
